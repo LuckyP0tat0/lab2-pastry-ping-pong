@@ -1,0 +1,19 @@
+{
+  "variant": 3,
+  "nodes": 1200,
+  "failure_fraction": 0.06,
+  "requests": 17400,
+  "duration_s": 1800,
+  "churn_every_s": 2,
+  "churn_swap_count": 4,
+  "shock_start_s": 900,
+  "shock_duration_s": 90,
+  "maintenance_s": 30,
+  "lookup_timeout_ms": 25000,
+  "peer_timeout_ms": 40,
+  "window_s": 30,
+  "recovery_margin_pp": 2,
+  "leaf_side": 8,
+  "node_id_bits": 128,
+  "seeds": [307, 308, 309]
+}
