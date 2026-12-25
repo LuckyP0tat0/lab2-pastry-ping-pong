@@ -57,7 +57,6 @@ def availability(c, seed, scenario):
     n = c['nodes']
     failed = round(n * c['failure_fraction'])
     down = set(rng.sample(range(n), failed)) if scenario != 'stable' else set()
-    extra = set()
     rows = []
     horizon = c['duration_s'] + ceil(c['lookup_timeout_ms'] / 1000)
     for second in range(horizon + 1):
@@ -66,18 +65,45 @@ def availability(c, seed, scenario):
             leave = rng.sample([i for i in range(n) if i not in down], c['churn_swap_count'])
             down.difference_update(join)
             down.update(leave)
+        # В сценарии shock на 15-й минуте массово отключаются узлы без искусственного возврата
         if scenario == 'shock' and second == c['shock_start_s']:
+            shock_count = round(n * c['shock_fraction'])
             extra = set(random.Random(seed + 200_000).sample(
-                [i for i in range(n) if i not in down], failed))
-        if second == c['shock_start_s'] + c['shock_duration_s']:
-            extra.clear()
-        unavailable = down | extra
-        rows.append(bytes(i not in unavailable for i in range(n)))
+                [i for i in range(n) if i not in down], shock_count))
+            down.update(extra)
+        rows.append(bytes(i not in down for i in range(n)))
     return rows
 
 
 def prefix(first, second, digits):
     return digits - ((first ^ second).bit_length() + 3) // 4
+
+
+def find_live_owner(ids, key, active):
+    """Ближайший по числовому ID активный узел (ответственный за ключ в DHT)."""
+    n = len(ids)
+    split = bisect_left(ids, key)
+    left, right = split - 1, split
+    best = None
+    best_dist = None
+    while left >= 0 or right < n:
+        if left >= 0:
+            if active[left]:
+                dist = abs(ids[left] - key)
+                if best_dist is None or (dist, left) < (best_dist, best):
+                    best, best_dist = left, dist
+                left = -1  # ближайший живой слева найден
+            else:
+                left -= 1
+        if right < n:
+            if active[right]:
+                dist = abs(ids[right] - key)
+                if best_dist is None or (dist, right) < (best_dist, best):
+                    best, best_dist = right, dist
+                right = n  # ближайший живой справа найден
+            else:
+                right += 1
+    return best
 
 
 @dataclass(slots=True)
@@ -229,11 +255,11 @@ def experiment(c, seed, scenario, ids, delays, workload, records, state):
     n, window_s = c['nodes'], c['window_s']
     known_state = [len(x.contacts) for x in pastry.routes]
     window_totals = defaultdict(lambda: [0, 0, 0])
-    for index, (time, key, owner, source, first, stride) in enumerate(workload):
+    for index, (time, key, source, first, stride) in enumerate(workload):
         second = time // 1000
         while repair <= second:
-            active = up[repair]
-            messages = pastry.maintenance(repair, rng) if repair and not stable else 0
+            # Служебные сообщения отправляются и в стабильной сети
+            messages = pastry.maintenance(repair, rng) if repair else 0
             if messages:
                 known_state = [len(x.contacts) for x in pastry.routes]
             until = min(repair + c['maintenance_s'], c['duration_s'])
@@ -247,6 +273,8 @@ def experiment(c, seed, scenario, ids, delays, workload, records, state):
         origin = source
         while not active[origin]:
             origin = (origin + 1) % n
+        # Динамический владелец ключа — ближайший живой узел
+        owner = find_live_owner(ids, key, active)
         results = (
             ('Pastry', pastry.lookup(origin, key, owner, time)),
             ('ping-pong', ping_pong(origin, owner, time, first, stride, delays, up,
@@ -285,10 +313,7 @@ def main(config, output):
             for index in range(c['requests']):
                 lo, hi = index * duration // c['requests'], (index + 1) * duration // c['requests']
                 key = rng.getrandbits(c['node_id_bits'])
-                split = bisect_left(ids, key)
-                owner = min((i for i in (split - 1, split) if 0 <= i < n),
-                            key=lambda i: (abs(ids[i] - key), i))
-                workload.append((rng.randrange(lo, hi), key, owner, rng.randrange(n),
+                workload.append((rng.randrange(lo, hi), key, rng.randrange(n),
                                  rng.randrange(n), rng.choice(strides)))
             runtime[str(seed)] = {'edges': edges, 'max_delay_ms': max(map(max, delays))}
             for scenario in SCENARIOS:

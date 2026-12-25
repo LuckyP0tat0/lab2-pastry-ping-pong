@@ -2,6 +2,7 @@
   "variant": 3,
   "nodes": 1200,
   "failure_fraction": 0.06,
+  "shock_fraction": 0.10,
   "requests": 17400,
   "duration_s": 1800,
   "churn_every_s": 2,
