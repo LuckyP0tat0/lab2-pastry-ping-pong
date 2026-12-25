@@ -32,7 +32,7 @@ def aggregate(config, data):
     windows = defaultdict(list)
     shock_windows = defaultdict(list)
     failures = defaultdict(Counter)
-    activity = {(scenario, seed): availability(c, seed, scenario)
+    activity = {(scenario, seed): availability(c, seed, scenario)[0]
                 for scenario in SCENARIOS for seed in c['seeds']}
     previous = None
     with gzip.open(data / 'lookups.csv.gz', 'rt', encoding='utf-8', newline='') as stream:
@@ -64,10 +64,12 @@ def aggregate(config, data):
     with (data / 'maintenance.csv').open(encoding='utf-8', newline='') as stream:
         for row in csv.DictReader(stream):
             record = tuple(int(row[key]) for key in ('active_node_seconds', 'pastry_entry_seconds',
-                                                     'pastry_maintenance_messages'))
+                                                     'pastry_maintenance_messages',
+                                                     'pp_entry_seconds', 'pp_maintenance_messages'))
             maintenance[(row['scenario'], int(row['window']))].append(record)
     metadata = json.loads((data / 'run.json').read_text(encoding='utf-8'))
-    state = [value for run in metadata.values() for value in run['stable_pastry_state']]
+    p_state = [value for run in metadata.values() for value in run['stable_pastry_state']]
+    pp_state = [value for run in metadata.values() for value in run['stable_pp_state']]
     summaries, series, histograms, recovery = {}, {}, {}, {}
     num_windows = c['duration_s'] // c['window_s']
     shock_window = c['shock_start_s'] // c['window_s']
@@ -81,20 +83,23 @@ def aggregate(config, data):
         summary['success'] = describe([100 * sum(row[0] for row in run) / len(run) for run in per_run])
         summary['successes'] = len(successes)
         summary['failures'] = dict(failures[(scenario, algorithm)])
-        summary['state'] = describe(state if algorithm == 'Pastry' else [c['nodes'] - 1]) if scenario == 'stable' else None
+        summary['state'] = describe(p_state if algorithm == 'Pastry' else pp_state) if scenario == 'stable' else None
         series[label] = []
         for window in range(num_windows):
             observations = windows[(scenario, algorithm, window)]
             good = [row for row in observations if row[0]]
-            active, entries, messages = map(sum, zip(*maintenance[(scenario, window)]))
+            active, p_ent, p_msg, pp_ent, pp_msg = map(sum, zip(*maintenance[(scenario, window)]))
+            ent = p_ent if algorithm == 'Pastry' else pp_ent
+            msg = p_msg if algorithm == 'Pastry' else pp_msg
             result = {k: mean(row[i] for row in good) if good else None for i, k in enumerate(METRICS, 1)}
             result.update(window=window, success=100 * len(good) / len(observations),
-                          state=entries / active if algorithm == 'Pastry' else c['nodes'] - 1,
-                          maintenance=messages * 60 / active if algorithm == 'Pastry' else 0)
+                          state=ent / active,
+                          maintenance=msg * 60 / active)
             series[label].append(result)
         total_active = sum(row[0] for w in range(num_windows) for row in maintenance[(scenario, w)])
-        total_messages = sum(row[2] for w in range(num_windows) for row in maintenance[(scenario, w)])
-        summary['maintenance'] = total_messages * 60 / total_active if algorithm == 'Pastry' else 0
+        total_messages = sum(row[2 if algorithm == 'Pastry' else 4]
+                             for w in range(num_windows) for row in maintenance[(scenario, w)])
+        summary['maintenance'] = total_messages * 60 / total_active
         summaries[label] = summary
         histograms[label] = dict(sorted(Counter(row[1] for row in successes).items()))
         if scenario == 'shock':

@@ -11,10 +11,13 @@
   "shock_duration_s": 90,
   "maintenance_s": 30,
   "lookup_timeout_ms": 25000,
+  "pastry_lookup_timeout_ms": 110,
+  "pastry_max_retries": 1,
   "peer_timeout_ms": 40,
   "window_s": 30,
   "recovery_margin_pp": 2,
   "leaf_side": 8,
+  "ping_pong_ttl": 5,
   "node_id_bits": 128,
   "seeds": [307, 308, 309]
 }
