@@ -23,6 +23,18 @@ def describe(values):
             'p95': percentile, 'count': len(ordered)}
 
 
+def recovery_delay(percentages, threshold, shock_window, num_windows, c):
+    """Секунды от сбоя до второго подряд окна не ниже порога (0, если провала в окне обнаружения нет)."""
+    lost = [w for w in range(shock_window, shock_window + c['shock_detect_window_s'] // c['window_s'])
+            if percentages[w] < threshold]
+    if not lost:
+        return 0
+    for w in range(lost[0] + 1, num_windows - 1):
+        if min(percentages[w:w + 2]) >= threshold:
+            return (w - shock_window + 2) * c['window_s']
+    return None
+
+
 def aggregate(config, data):
     c = json.loads(config.read_text(encoding='utf-8'))
     groups = defaultdict(list)
@@ -104,19 +116,14 @@ def aggregate(config, data):
                 percentages = [100 * mean(by_window[w]) for w in range(num_windows)]
                 eligible = [flag for w in range(shock_window - 5, shock_window) for flag in by_window[w]]
                 baseline = 100 * mean(eligible)
-                threshold = baseline - c['recovery_margin_pp']
-                delay = None
-                lost = [w for w in range(shock_window, shock_window + c['shock_detect_window_s'] // c['window_s'])
-                        if percentages[w] < threshold]
-                if not lost:
-                    delay = 0
-                else:
-                    for w in range(lost[0] + 1, num_windows - 1):
-                        if min(percentages[w:w + 2]) >= threshold:
-                            delay = (w - shock_window + 2) * c['window_s']
-                            break
-                recovery[algorithm].append({'seed': seed, 'baseline': baseline, 'threshold': threshold,
-                                            'first_window': percentages[shock_window], 'seconds': delay})
+                steady = mean(percentages[num_windows - 10:])
+                event = {'seed': seed, 'baseline': baseline, 'first_window': percentages[shock_window],
+                         'steady': steady, 'steady_gap': baseline - steady}
+                for key, margin in (('seconds', c['recovery_margin_pp']),
+                                    ('seconds_strict', c['recovery_strict_margin_pp'])):
+                    event[key] = recovery_delay(percentages, baseline - margin, shock_window, num_windows, c)
+                    event['threshold' if key == 'seconds' else 'threshold_strict'] = baseline - margin
+                recovery[algorithm].append(event)
     return {'summary': summaries, 'series': series, 'histograms': histograms,
             'recovery': recovery, 'transport': {s: {k: v for k, v in run.items()
                                                    if not k.startswith('stable_')} for s, run in metadata.items()}}

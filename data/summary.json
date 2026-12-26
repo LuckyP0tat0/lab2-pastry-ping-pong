@@ -3515,46 +3515,70 @@
       {
         "seed": 307,
         "baseline": 99.44827586206897,
-        "threshold": 97.44827586206897,
         "first_window": 94.82758620689656,
-        "seconds": 150
+        "steady": 99.24137931034483,
+        "steady_gap": 0.20689655172414234,
+        "seconds": 150,
+        "threshold": 97.44827586206897,
+        "seconds_strict": 420,
+        "threshold_strict": 98.94827586206897
       },
       {
         "seed": 308,
         "baseline": 99.3103448275862,
-        "threshold": 97.3103448275862,
         "first_window": 95.51724137931035,
-        "seconds": 330
+        "steady": 98.72413793103448,
+        "steady_gap": 0.5862068965517295,
+        "seconds": 330,
+        "threshold": 97.3103448275862,
+        "seconds_strict": 390,
+        "threshold_strict": 98.8103448275862
       },
       {
         "seed": 309,
         "baseline": 99.10344827586208,
-        "threshold": 97.10344827586208,
         "first_window": 96.20689655172414,
-        "seconds": 210
+        "steady": 99.37931034482759,
+        "steady_gap": -0.2758620689655089,
+        "seconds": 210,
+        "threshold": 97.10344827586208,
+        "seconds_strict": 510,
+        "threshold_strict": 98.60344827586208
       }
     ],
     "ping-pong": [
       {
         "seed": 307,
         "baseline": 96.82758620689656,
-        "threshold": 94.82758620689656,
         "first_window": 94.82758620689656,
-        "seconds": 0
+        "steady": 97.86206896551724,
+        "steady_gap": -1.0344827586206833,
+        "seconds": 0,
+        "threshold": 94.82758620689656,
+        "seconds_strict": 150,
+        "threshold_strict": 96.32758620689656
       },
       {
         "seed": 308,
         "baseline": 96.82758620689656,
-        "threshold": 94.82758620689656,
         "first_window": 90.6896551724138,
-        "seconds": 120
+        "steady": 98.27586206896551,
+        "steady_gap": -1.4482758620689538,
+        "seconds": 120,
+        "threshold": 94.82758620689656,
+        "seconds_strict": 120,
+        "threshold_strict": 96.32758620689656
       },
       {
         "seed": 309,
         "baseline": 96.48275862068965,
-        "threshold": 94.48275862068965,
         "first_window": 95.51724137931035,
-        "seconds": 0
+        "steady": 97.10344827586206,
+        "steady_gap": -0.6206896551724128,
+        "seconds": 0,
+        "threshold": 94.48275862068965,
+        "seconds_strict": 90,
+        "threshold_strict": 95.98275862068965
       }
     ]
   },
