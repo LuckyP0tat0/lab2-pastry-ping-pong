@@ -7,8 +7,6 @@ import csv
 import gzip
 import json
 
-from simulate import availability
-
 
 ROOT = Path(__file__).resolve().parent
 ALGORITHMS = ('Pastry', 'ping-pong')
@@ -32,8 +30,6 @@ def aggregate(config, data):
     windows = defaultdict(list)
     shock_windows = defaultdict(list)
     failures = defaultdict(Counter)
-    activity = {(scenario, seed): availability(c, seed, scenario)[0]
-                for scenario in SCENARIOS for seed in c['seeds']}
     previous = None
     with gzip.open(data / 'lookups.csv.gz', 'rt', encoding='utf-8', newline='') as stream:
         for row in csv.DictReader(stream):
@@ -52,8 +48,7 @@ def aggregate(config, data):
             window = int(row['t_ms']) // (1000 * c['window_s'])
             windows[(scenario, algorithm, window)].append(record)
             if not success:
-                status = activity[(scenario, seed)][int(row['t_ms']) // 1000][int(row['owner'])]
-                failures[(scenario, algorithm)]['owner_online_at_start' if status else 'owner_offline_at_start'] += 1
+                failures[(scenario, algorithm)][row['reason']] += 1
             if scenario == 'shock':
                 shock_windows[(seed, algorithm, window)].append(success)
             runs[(scenario, algorithm, seed)].append(record)
@@ -111,7 +106,7 @@ def aggregate(config, data):
                 baseline = 100 * mean(eligible)
                 threshold = baseline - c['recovery_margin_pp']
                 delay = None
-                lost = [w for w in range(shock_window, shock_window + c['shock_duration_s'] // c['window_s'])
+                lost = [w for w in range(shock_window, shock_window + c['shock_detect_window_s'] // c['window_s'])
                         if percentages[w] < threshold]
                 if not lost:
                     delay = 0
@@ -124,7 +119,7 @@ def aggregate(config, data):
                                             'first_window': percentages[shock_window], 'seconds': delay})
     return {'summary': summaries, 'series': series, 'histograms': histograms,
             'recovery': recovery, 'transport': {s: {k: v for k, v in run.items()
-                                                   if k != 'stable_pastry_state'} for s, run in metadata.items()}}
+                                                   if not k.startswith('stable_')} for s, run in metadata.items()}}
 
 
 if __name__ == '__main__':
