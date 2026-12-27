@@ -53,18 +53,18 @@ ping_pong_ttl=6,churn,Pastry,99.437,2.581,24.567,3.7,31.262,reply=1;routing=97
 ping_pong_ttl=6,churn,ping-pong,99.632,4.493,15.603,5488.23,11.638,reply=2;ttl=62
 ping_pong_ttl=6,shock,Pastry,98.943,2.572,25.704,3.72,32.805,reply=2;routing=182
 ping_pong_ttl=6,shock,ping-pong,99.69,4.498,15.494,5176.08,12.074,reply=1;ttl=53
-ping_pong_degree=5,stable,Pastry,100.0,2.525,19.329,3.52,15.501,
-ping_pong_degree=5,stable,ping-pong,99.213,4.2,15.84,4023.08,7.095,ttl=137
-ping_pong_degree=5,churn,Pastry,99.425,2.58,24.492,3.7,31.242,reply=1;routing=99
-ping_pong_degree=5,churn,ping-pong,89.983,4.322,18.071,2590.25,9.928,reply=1;ttl=1742
-ping_pong_degree=5,shock,Pastry,98.799,2.571,25.624,3.71,32.777,reply=1;routing=208
-ping_pong_degree=5,shock,ping-pong,90.626,4.317,17.837,2485.95,10.33,reply=1;ttl=1630
-ping_pong_degree=8,stable,Pastry,100.0,2.525,19.329,3.52,15.503,
-ping_pong_degree=8,stable,ping-pong,99.943,4.015,13.438,6133.91,9.162,ttl=10
-ping_pong_degree=8,churn,Pastry,99.471,2.577,24.549,3.7,31.243,reply=1;routing=91
-ping_pong_degree=8,churn,ping-pong,99.563,4.014,13.328,6078.52,15.447,ttl=76
-ping_pong_degree=8,shock,Pastry,98.839,2.57,25.653,3.71,32.787,reply=1;routing=201
-ping_pong_degree=8,shock,ping-pong,99.632,3.976,13.237,5774.34,15.963,ttl=64
+ping_pong_degree=5,stable,Pastry,100.0,2.525,22.191,3.52,15.502,
+ping_pong_degree=5,stable,ping-pong,92.937,4.386,18.663,2457.18,5.872,ttl=1229
+ping_pong_degree=5,churn,Pastry,99.437,2.573,27.319,3.69,31.06,routing=98
+ping_pong_degree=5,churn,ping-pong,87.264,4.341,18.173,2371.58,9.901,ttl=2216
+ping_pong_degree=5,shock,Pastry,98.787,2.567,28.474,3.71,32.573,reply=1;routing=210
+ping_pong_degree=5,shock,ping-pong,86.994,4.342,18.236,2201.01,10.285,ttl=2263
+ping_pong_degree=8,stable,Pastry,100.0,2.524,16.24,3.52,15.501,
+ping_pong_degree=8,stable,ping-pong,99.989,3.928,12.626,7223.92,9.577,ttl=2
+ping_pong_degree=8,churn,Pastry,99.489,2.568,21.099,3.68,31.562,reply=1;routing=88
+ping_pong_degree=8,churn,ping-pong,99.638,3.988,13.239,6295.72,15.043,ttl=63
+ping_pong_degree=8,shock,Pastry,98.868,2.569,22.167,3.7,33.008,reply=2;routing=195
+ping_pong_degree=8,shock,ping-pong,99.621,3.975,13.166,5893.77,15.565,reply=3;ttl=63
 lookup_timeout_ms=200,stable,Pastry,100.0,2.525,19.329,3.52,15.501,
 lookup_timeout_ms=200,stable,ping-pong,99.213,4.2,15.84,4023.08,7.095,ttl=137
 lookup_timeout_ms=200,churn,Pastry,99.437,2.581,24.567,3.7,31.262,reply=1;routing=97
@@ -77,3 +77,15 @@ peer_timeout_ms=100,churn,Pastry,99.437,2.581,31.735,3.7,31.262,reply=1;routing=
 peer_timeout_ms=100,churn,ping-pong,96.833,4.214,16.16,3682.95,11.638,reply=2;ttl=549
 peer_timeout_ms=100,shock,Pastry,98.943,2.572,34.393,3.72,32.805,reply=2;routing=182
 peer_timeout_ms=100,shock,ping-pong,96.897,4.216,16.059,3476.78,12.074,reply=1;ttl=539
+owner_model=fixed,stable,Pastry,100.0,2.525,19.329,3.52,15.501,
+owner_model=fixed,stable,ping-pong,99.213,4.2,15.84,4023.08,7.095,ttl=137
+owner_model=fixed,churn,Pastry,93.603,2.578,23.079,3.66,31.252,reply=1;routing=1112
+owner_model=fixed,churn,ping-pong,91.19,4.214,16.196,3666.76,11.651,reply=1;ttl=1532
+owner_model=fixed,shock,Pastry,88.437,2.571,23.821,3.67,32.804,reply=2;routing=2010
+owner_model=fixed,shock,ping-pong,86.408,4.218,16.08,3472.55,12.074,reply=1;ttl=2364
+"owner_model=fixed, ping_pong_ttl=6",stable,Pastry,100.0,2.525,19.329,3.52,15.501,
+"owner_model=fixed, ping_pong_ttl=6",stable,ping-pong,99.977,4.463,15.198,5982.06,7.095,ttl=4
+"owner_model=fixed, ping_pong_ttl=6",churn,Pastry,93.603,2.578,23.079,3.66,31.252,reply=1;routing=1112
+"owner_model=fixed, ping_pong_ttl=6",churn,ping-pong,93.672,4.494,15.635,5478.43,11.651,ttl=1101
+"owner_model=fixed, ping_pong_ttl=6",shock,Pastry,88.437,2.571,23.821,3.67,32.804,reply=2;routing=2010
+"owner_model=fixed, ping_pong_ttl=6",shock,ping-pong,88.833,4.499,15.515,5179.9,12.074,reply=1;ttl=1942

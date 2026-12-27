@@ -31,7 +31,10 @@ MUTED = colors.HexColor('#475569')
 GRID = colors.HexColor('#D6DEE5')
 BLUE = colors.HexColor('#205B85')
 ORANGE = colors.HexColor('#AA5024')
+LIGHT_BLUE = colors.HexColor('#86ABC4')
+LIGHT_ORANGE = colors.HexColor('#DDA079')
 COLORS = (BLUE, ORANGE)
+LIGHT_COLORS = (LIGHT_BLUE, LIGHT_ORANGE)
 FILL = colors.HexColor('#EDF3F7')
 SHADE = colors.HexColor('#FBEEE5')
 for name, file in [('Book', 'times.ttf'), ('Bold', 'timesbd.ttf'), ('Label', 'calibri.ttf')]:
@@ -94,7 +97,7 @@ def overview():
         ('messages', 'Среднее число сообщений', [1, 10, 100, 1000, 10000], True),
         ('success', 'Успешные запросы, %', [0, 25, 50, 75, 100], False),
         ('state', 'Записи на узел в стабильной сети', [0, 15, 30, 45, 60], False),
-        ('maintenance', 'Служебные сообщения на узел в минуту', [0, 5, 10, 15, 20, 25], False),
+        ('maintenance', 'Служебные сообщения на узел в минуту', [0, 10, 20, 30, 40], False),
     ]
     d = Drawing(472, 449)
     for index, (metric, title, values, logarithmic) in enumerate(specs):
@@ -151,7 +154,7 @@ def timelines():
         ('messages', 'Сообщения на поиск', [1, 10, 100, 1000, 5000], True),
         ('success', 'Успешные запросы, %', [80, 85, 90, 95, 100], False),
         ('state', 'Записи на узел', [0, 15, 30, 45, 60], False),
-        ('maintenance', 'Служебные сообщения на узел в минуту', [0, 5, 10, 15, 20, 25], False),
+        ('maintenance', 'Служебные сообщения на узел в минуту', [0, 10, 20, 30, 40], False),
     ]
     d = Drawing(472, 445)
     for index, (metric, title, values, logarithmic) in enumerate(specs):
@@ -183,22 +186,31 @@ def timelines():
 
 
 def recovery_chart():
-    d = Drawing(472, 157)
-    x, y, w, h = 45, 28, 395, 106
+    d = Drawing(472, 165)
+    x, y, w, h = 45, 28, 395, 108
+    top = 600
     step = w / len(C['seeds'])
-    frame(d, x, y, w, h, [(v, str(v)) for v in (0, 60, 120, 180, 240, 300, 360)], lambda v: v / 360)
-    label(d, x, y + h + 8, 'Время до подтверждения восстановления, с', color=INK, size=10)
+    frame(d, x, y, w, h, [(v, str(v)) for v in (0, 120, 240, 360, 480, 600)], lambda v: v / top)
+    label(d, x, y + h + 12, 'Время до подтверждения восстановления, с (тёмный: −2 п.п., светлый: −0,5 п.п.)', color=INK, size=9.5)
+    bars = (
+        ('Pastry', 'seconds', BLUE),
+        ('Pastry', 'seconds_strict', LIGHT_BLUE),
+        ('ping-pong', 'seconds', ORANGE),
+        ('ping-pong', 'seconds_strict', LIGHT_ORANGE),
+    )
+    bar_w = 18
     for col, seed in enumerate(C['seeds']):
         mid = x + (col + .5) * step
         label(d, mid, y - 14, seed, anchor='middle')
-        for idx, algo in enumerate(ALGORITHMS):
-            v = D['recovery'][algo][col]['seconds']
-            bx = mid + (-32 if idx == 0 else 2)
+        for idx, (algo, key, fill) in enumerate(bars):
+            v = D['recovery'][algo][col][key]
+            bx = mid + (idx - 2) * (bar_w + 2) + 1
             if v is not None:
-                d.add(Rect(bx, y, 29, h * v / 360, strokeWidth=0, fillColor=COLORS[idx]))
-                label(d, bx + 14.5, y + h * v / 360 + 3, v, size=8, color=INK, anchor='middle')
+                if v > 0:
+                    d.add(Rect(bx, y, bar_w, h * min(v, top) / top, strokeWidth=0, fillColor=fill))
+                label(d, bx + bar_w / 2, y + h * min(v, top) / top + 3, v, size=7.5, color=INK, anchor='middle')
             else:
-                label(d, bx + 15, y + 3, 'н/д', anchor='middle', size=8)
+                label(d, bx + bar_w / 2, y + 3, 'н/д', anchor='middle', size=7.5)
     return d
 
 
@@ -241,7 +253,7 @@ p('Pastry использует 128-битные идентификаторы, т
 p('В модели ping-pong каждый узел знает только своих непосредственных соседей по неориентированному '
   'графу (в среднем около 7 контактов) и рассылает поисковый запрос волной с ограничением TTL = 5 и '
   'подавлением дубликатов. При обнаружении владельца ответ PONG возвращается инициатору. Для поддержания '
-  'связности графа при отказах узлы периодически проверяют соседей и заменяют отключившиеся связи.')
+  'связности графа при отказах узлы асинхронно раз в 120 с в свою фазу проверяют соседей и заменяют отключившиеся связи.')
 p('Сеть, ключи и нагрузка', 'h2')
 p('Симулятор Python строит связный взвешенный неориентированный граф из кольца и случайных '
   'двусторонних связей. Вес ребра равен 1–4 мс. В Pastry логическое сообщение идёт по кратчайшему пути, '
@@ -260,9 +272,9 @@ table(('Сценарий', 'Условия прогона'), [
     ('3. Массовый сбой', 'К сценарию 2 на 15-й минуте добавляется одномоментное отключение 120 доступных узлов (10%) без их возврата.'),
 ], [132, 365])
 p('Таблица Pastry содержит до восьми листьев с каждой стороны и по одному контакту на заполненную '
-  'ячейку префикса. Каждый активный узел раз в 30 с в собственной асинхронной фазе проверяет контакты '
-  'из листьев и таблицы маршрутизации, а при обнаружении отказов запрашивает крайние живые листья для '
-  'восстановления Leaf Set.')
+  'ячейку префикса. Каждый активный узел раз в 30 с в собственной асинхронной фазе проверяет 4 контакта '
+  '(ближайшие листья слева и справа, случайный лист и случайную запись таблицы), а при потере листа '
+  'запрашивает крайний живой лист для восстановления Leaf Set.')
 p('Метрики', 'h2')
 table(('Метрика', 'Что учитывается'), [
     ('Хопы', 'Доставленные сообщения запроса между узлами. В Pastry это пересылки по маршруту, в ping-pong это доставленные PING. Ответы и недоставленные запросы в число хопов не входят.'),
@@ -273,7 +285,8 @@ table(('Метрика', 'Что учитывается'), [
 ], [132, 365])
 p('Материалы прогона', 'h2')
 p('Выполнено 313 200 поисков в девяти парных прогонах. Настройки находятся в config.json, симулятор '
-  'в simulate.py, расчёт метрик в analyze.py. По каждому запросу сохранены время запуска, ключ, '
+  'в simulate.py, расчёт метрик в analyze.py, проверка чувствительности в sensitivity.py, '
+  'графики PNG в figures.py. По каждому запросу сохранены время запуска, ключ, '
   'владелец, инициатор, исход, хопы, задержка и сообщения. В отдельной таблице сохранены '
   'служебный трафик и время активности узлов.')
 
@@ -299,16 +312,20 @@ p(f'В стабильной сети узел Pastry хранил {num(S["stable
   f'{num(S["stable/ping-pong"]["state"]["mean"])} ± {num(S["stable/ping-pong"]["state"]["sd"])} контакта. '
   'P95 показывает задержку, в которую уложились не менее 95% успешных запросов.')
 p('Восстановление после массового сбоя', 'h2')
-table(('Зерно', 'Pastry до сбоя, %', 'Pastry, с', 'ping-pong до сбоя, %', 'ping-pong, с'), [
-    (a['seed'], num(a['baseline']), a['seconds'], num(b['baseline']), b['seconds'])
+table(('Зерно', 'Pastry до сбоя, %', 'Pastry 1-е окно, %', 'Pastry, с (−2 / −0,5 п.п.)', 'ping-pong до сбоя, %', 'ping-pong, с (−2 / −0,5 п.п.)'), [
+    (a['seed'], num(a['baseline']), num(a['first_window']),
+     f'{a["seconds"]} / {a["seconds_strict"]}',
+     num(b['baseline']),
+     f'{b["seconds"]} / {b["seconds_strict"]}')
     for a, b in zip(D['recovery']['Pastry'], D['recovery']['ping-pong'])
-], [52, 124, 81, 148, 92])
+], [44, 82, 86, 98, 86, 101])
 p('Критерий восстановления применим к сценарию 3: в стабильном сценарии и в сценарии регулярных '
-  'отказов отдельного массового события нет.', 'small')
+  'отказов отдельного массового события нет. 0 с у ping-pong означает, что в окне обнаружения '
+  'успешность не опускалась ниже указанного порога.', 'small')
 
 page('Сравнение метрик')
-p('Pastry показан синим, ping-pong оранжевым. Для хопов, задержки, сообщений поиска и размера '
-  'таблицы использована логарифмическая шкала. Для доли успеха и служебного трафика шкала линейная.', 'small')
+p('Pastry показан синим, ping-pong оранжевым. Логарифмическая шкала использована только для '
+  'числа сообщений на поиск. Для остальных метрик шкала линейная.', 'small')
 story.append(overview())
 p('Рис. 1. Средние значения по трём прогонам каждого сценария.', 'small')
 
@@ -330,29 +347,49 @@ p('Рис. 3. Метрики по 30-секундным окнам. Вертик
 
 page('Обсуждение и выводы')
 stable = S['stable/Pastry']
+churn = S['churn/Pastry']
 base = S['stable/ping-pong']
+churn_base = S['churn/ping-pong']
 shock = S['shock/Pastry']
 shock_base = S['shock/ping-pong']
+msg_ratio = round(base['messages']['mean'] / stable['messages']['mean'] / 10) * 10
+p_first_lo = min(e['first_window'] for e in D['recovery']['Pastry'])
+p_first_hi = max(e['first_window'] for e in D['recovery']['Pastry'])
+p_rec_lo = min(e['seconds'] for e in D['recovery']['Pastry'])
+p_rec_hi = max(e['seconds'] for e in D['recovery']['Pastry'])
+p_strict_lo = min(e['seconds_strict'] for e in D['recovery']['Pastry'])
+p_strict_hi = max(e['seconds_strict'] for e in D['recovery']['Pastry'])
+pp_msg_lo = min(base['messages']['mean'], churn_base['messages']['mean'], shock_base['messages']['mean'])
+pp_msg_hi = max(base['messages']['mean'], churn_base['messages']['mean'], shock_base['messages']['mean'])
+p_maint_lo = stable['maintenance']
+p_maint_hi = max(churn['maintenance'], shock['maintenance'])
 p(f'В стабильной сети Pastry выполнил 100% запросов за {num(stable["hops"]["mean"])} хопа (теоретическая оценка '
   f'log_16(1200) ≈ 2,56) и {num(stable["latency_ms"]["mean"])} мс, затратив всего {num(stable["messages"]["mean"])} '
   f'сообщения на поиск. Неструктурированный ping-pong по графу (TTL = 5) выполнил {num(base["success"]["mean"])}% '
   f'запросов за {num(base["hops"]["mean"])} хопа и {num(base["latency_ms"]["mean"])} мс, но сгенерировал в среднем '
-  f'{num(base["messages"]["mean"])} сообщения на один поиск — почти в 800 раз больше трафика, чем Pastry.')
+  f'{num(base["messages"]["mean"], 0)} сообщений на один поиск — примерно в {msg_ratio} раз больше трафика, чем Pastry.')
 p(f'В сценарии массового сбоя Pastry сохранил высокую долю успешных поисков ({num(shock["success"]["mean"])}%) '
   f'при {num(shock["messages"]["mean"])} сообщениях на запрос и служебном трафике {num(shock["maintenance"])} '
   f'сообщ./мин на узел. У ping-pong доля успешных поисков снизилась до {num(shock_base["success"]["mean"])}% '
-  f'при {num(shock_base["messages"]["mean"])} сообщениях на один успешный поиск. Причины неудач Pastry при сбое: '
-  + ', '.join(f'{reason} — {count}' for reason, count in sorted(shock['failures'].items())) + '.')
+  f'при {num(shock_base["messages"]["mean"], 0)} сообщениях на один успешный поиск. Причины неудач Pastry при сбое: '
+  + ', '.join(f'{reason} — {count}' for reason, count in sorted(shock['failures'].items()))
+  + '; у ping-pong: '
+  + ', '.join(f'{reason} — {count}' for reason, count in sorted(shock_base['failures'].items())) + '.')
 story.append(recovery_chart())
 p('Рис. 4. Подтверждение восстановления после массового ухода узлов по трём зернам. '
-  'Pastry показан синим, ping-pong оранжевым.', 'small')
-p('После одномоментного отключения 120 узлов на 15-й минуте успешность Pastry кратковременно проседает до 92–95%, '
-  'после чего асинхронный протокол стабилизации перестраивает Leaf Set и префиксные таблицы, возвращая долю '
-  'успеха к исходному уровню (~99%) за 210–300 с (включая два подтверждающих 30-секундных окна).')
-p('Итог: Pastry обеспечивает масштабируемый поиск за O(log_16 N) хопов с минимальным поисковым трафиком (~3,5–3,7 '
-  'сообщения) и высокой отказоустойчивостью (>98,6% успеха при сбоях) ценой умеренного состояния (~43 контакта) '
-  'и фонового трафика стабилизации (8–19 сообщ./мин). Неструктурированный ping-pong хранит лишь ~7 соседей графа, '
-  'но создаёт лавинообразный трафик (~2 500–2 800 сообщений на запрос) и заметно теряет полноту поиска при отказах узлов.')
+  'Тёмные столбцы — порог −2 п.п., светлые — строгий порог −0,5 п.п.; Pastry показан синим, ping-pong оранжевым.', 'small')
+p(f'После одномоментного отключения 120 узлов на 15-й минуте успешность Pastry в первом окне проседает до '
+  f'{num(p_first_lo, 1)}–{num(p_first_hi, 1)}%, после чего асинхронный протокол стабилизации перестраивает '
+  f'Leaf Set и префиксные таблицы, возвращая долю успеха к порогу −2 п.п. за {p_rec_lo}–{p_rec_hi} с '
+  f'и к строгому порогу −0,5 п.п. за {p_strict_lo}–{p_strict_hi} с (включая два подтверждающих 30-секундных окна). '
+  'После постоянного ухода 120 узлов активных узлов остаётся 1 008 вместо 1 128 при прежней скорости churn '
+  '(4 узла каждые 2 с), поэтому среднее время активной жизни узла снижается с 9,4 до 8,4 мин.')
+p(f'Итог: Pastry обеспечивает масштабируемый поиск за O(log_16 N) хопов с минимальным поисковым трафиком (~3,5–3,7 '
+  f'сообщения) и высокой отказоустойчивостью ({num(shock["success"]["mean"])}%–{num(churn["success"]["mean"])}% '
+  f'успеха при отказах) ценой умеренного состояния (~43 контакта) и фонового трафика стабилизации '
+  f'({num(p_maint_lo, 1)}–{num(p_maint_hi, 1)} сообщ./мин). Неструктурированный ping-pong хранит лишь ~7 соседей графа, '
+  f'но создаёт лавинообразный трафик ({num(pp_msg_lo, 0)}–{num(pp_msg_hi, 0)} сообщений на запрос) и заметно '
+  f'теряет полноту поиска при отказах узлов (при фиксированном TTL = 5).')
 p('Источники', 'h2')
 p('Методичка «Лабораторная работа 2. Распределенный поиск, DHT» и таблица «ЛР2_варианты», строка 3. '
   'A. Rowstron и P. Druschel, '

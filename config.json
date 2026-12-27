@@ -17,6 +17,7 @@
   "window_s": 30,
   "recovery_margin_pp": 2,
   "recovery_strict_margin_pp": 0.5,
+  "owner_model": "dynamic",
   "leaf_side": 8,
   "node_id_bits": 128,
   "ping_pong_ttl": 5,

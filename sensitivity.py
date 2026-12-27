@@ -26,6 +26,8 @@ VARIANTS = (
     ('ping_pong_degree=8', {'ping_pong_degree': 8}),
     ('lookup_timeout_ms=200', {'lookup_timeout_ms': 200}),
     ('peer_timeout_ms=100', {'peer_timeout_ms': 100}),
+    ('owner_model=fixed', {'owner_model': 'fixed'}),
+    ('owner_model=fixed, ping_pong_ttl=6', {'owner_model': 'fixed', 'ping_pong_ttl': 6}),
 )
 FIELDS = ('variant', 'scenario', 'algorithm', 'success_pct', 'hops', 'latency_ms',
           'messages', 'maintenance_per_min', 'failures')

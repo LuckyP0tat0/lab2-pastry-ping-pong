@@ -20,7 +20,7 @@ FIELDS = ('scenario', 'seed', 'algorithm', 'query', 't_ms', 'key', 'owner',
           'origin', 'success', 'reason', 'hops', 'latency_ms', 'messages')
 
 
-def graph_delays(n, rng):
+def graph_delays(n, rng, degree=6):
     """Shortest-path delay and undirected adjacency in a connected graph."""
     graph = [dict() for _ in range(n)]
 
@@ -31,7 +31,7 @@ def graph_delays(n, rng):
     for node in range(n):
         connect(node, (node + 1) % n)
     for node in range(n):
-        while len(graph[node]) < 6:
+        while len(graph[node]) < degree:
             peer = rng.randrange(n)
             if peer != node and peer not in graph[node]:
                 connect(node, peer)
@@ -492,6 +492,8 @@ def experiment(c, seed, scenario, world):
     windows = defaultdict(lambda: [0, 0, 0, 0, 0])
     lookups = []
     current = 0
+    dynamic_owner = c.get('owner_model', 'dynamic') == 'dynamic'
+    everyone = [True] * n
 
     def advance_to(target_sec):
         nonlocal current
@@ -521,7 +523,7 @@ def experiment(c, seed, scenario, world):
         origin = source
         while not active[origin]:
             origin = (origin + 1) % n
-        owner = find_live_owner(ids, key, active, ring)
+        owner = find_live_owner(ids, key, active if dynamic_owner else everyone, ring)
         results = (
             ('Pastry', pastry.lookup(origin, key, owner, time)),
             ('ping-pong', ping_pong(origin, owner, time, adj, up, ttl, deadline)),
@@ -543,7 +545,7 @@ def build_world(c, seed):
     n, bits = c['nodes'], c['node_id_bits']
     ids = sorted(rng.getrandbits(bits) for _ in range(n))
     assert len(set(ids)) == n
-    delays, neighbors, edges = graph_delays(n, rng)
+    delays, neighbors, edges = graph_delays(n, rng, c['ping_pong_degree'])
     duration = c['duration_s'] * 1000
     workload = []
     for index in range(c['requests']):
